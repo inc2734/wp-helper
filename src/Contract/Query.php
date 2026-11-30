@@ -35,7 +35,7 @@ trait Query {
 	 * Return related posts.
 	 *
 	 * @param int $post_id The post ID.
-	 * @return array
+	 * @return WP_Query|null
 	 */
 	public static function get_related_posts_query( $post_id ) {
 		$_post = get_post( $post_id );
@@ -77,6 +77,11 @@ trait Query {
 				$tax_query
 			),
 		];
+
+		if ( ! $tax_query ) {
+			// An empty post__in array does not restrict WP_Query.
+			$related_posts_args['post__in'] = [ 0 ];
+		}
 
 		$related_posts_args = apply_filters( 'inc2734_wp_helper_related_posts_args', $related_posts_args );
 

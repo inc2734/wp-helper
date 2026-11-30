@@ -84,6 +84,36 @@ class Helper_Test extends WP_UnitTestCase {
 		$this->assertNull( Helper::get_related_posts_query( -1 ) );
 	}
 
+	public function test_related_posts_are_empty_when_the_post_has_no_terms() {
+		$current = self::factory()->post->create( [ 'post_type' => 'page' ] );
+		self::factory()->post->create( [ 'post_type' => 'page' ] );
+
+		$query = Helper::get_related_posts_query( $current );
+
+		$this->assertInstanceOf( WP_Query::class, $query );
+		$this->assertSame( [], $query->posts );
+		$this->assertFalse( $query->have_posts() );
+	}
+
+	public function test_related_posts_filter_can_supply_explicit_posts_when_terms_are_missing() {
+		$current = self::factory()->post->create( [ 'post_type' => 'page' ] );
+		$related = self::factory()->post->create( [ 'post_type' => 'page' ] );
+		self::factory()->post->create( [ 'post_type' => 'page' ] );
+
+		$filter = static function ( $args ) use ( $related ) {
+			$args['post__in'] = [ $related ];
+			return $args;
+		};
+		add_filter( 'inc2734_wp_helper_related_posts_args', $filter );
+
+		try {
+			$query = Helper::get_related_posts_query( $current );
+			$this->assertSame( [ $related ], wp_list_pluck( $query->posts, 'ID' ) );
+		} finally {
+			remove_filter( 'inc2734_wp_helper_related_posts_args', $filter );
+		}
+	}
+
 	public function test_custom_post_types_only_include_public_custom_types() {
 		register_post_type( 'wp_helper_public', [ 'public' => true ] );
 		register_post_type( 'wp_helper_private', [ 'public' => false ] );
