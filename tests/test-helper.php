@@ -34,6 +34,29 @@ class Helper_Test extends WP_UnitTestCase {
 		wp_deregister_style( 'wp-helper-enqueued' );
 	}
 
+	public function test_theme_file_paths_are_resolved_from_the_parent_theme() {
+		$theme_directory     = dirname( __DIR__ );
+		$working_directory   = getcwd();
+		$template_directory = static function () use ( $theme_directory ) {
+			return $theme_directory;
+		};
+		add_filter( 'template_directory', $template_directory );
+
+		try {
+			chdir( ABSPATH );
+
+			$files = Helper::get_theme_files( 'tests' );
+
+			$this->assertContains( DIRECTORY_SEPARATOR . 'tests' . DIRECTORY_SEPARATOR . 'test-helper.php', $files );
+			$this->assertNotContains( DIRECTORY_SEPARATOR . 'src' . DIRECTORY_SEPARATOR . 'Helper.php', $files );
+			$this->assertSame( $files, Helper::get_theme_files( $theme_directory . '/tests' ) );
+			$this->assertSame( [], Helper::get_theme_files( 'wp-helper-missing-directory' ) );
+		} finally {
+			chdir( $working_directory );
+			remove_filter( 'template_directory', $template_directory );
+		}
+	}
+
 	public function test_child_pages_are_published_and_sorted_by_menu_order() {
 		$parent = self::factory()->post->create( [ 'post_type' => 'page' ] );
 		$second = self::factory()->post->create( [ 'post_type' => 'page', 'post_parent' => $parent, 'menu_order' => 2 ] );

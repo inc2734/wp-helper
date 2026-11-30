@@ -70,17 +70,15 @@ trait Template {
 
 	/**
 	 * Recursively returns a list of files in the specified directory.
-	 * Return file pathes are relative path from the theme.
+	 * File paths are relative to the parent theme.
 	 *
 	 * @param string  $directory          Target directory. Full path or directory slug.
 	 * @param boolean $exclude_underscore Return true if you want to exclude underscore.
 	 */
 	public static function get_theme_files( $directory, $exclude_underscore = false ) {
-		$directory          = realpath( $directory );
 		$template_directory = realpath( get_template_directory() );
 
-		// Relative path
-		if ( false === strpos( $directory, realpath( ABSPATH ) ) ) {
+		if ( ! path_is_absolute( $directory ) && ! preg_match( '#^[a-z]:/#i', $directory ) ) {
 			$directory = $template_directory . DIRECTORY_SEPARATOR . $directory;
 		}
 
